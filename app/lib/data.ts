@@ -8,19 +8,24 @@ import {
   Revenue,
 } from './definitions';
 import { formatCurrency } from './utils';
+import clientPromise from './mongodb';
+import collections from './collections';
+
 
 const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
-
 export async function fetchRevenue() {
   try {
     // Artificially delay a response for demo purposes.
     // Don't do this in production :)
-
-    // console.log('Fetching revenue data...');
+    const client = await clientPromise;
+    const db = await client.db(process.env.MONGODB_DB);
+    const collection = db.collection<Revenue>(collections.revenue);
+    console.log('Fetching revenue data...');
+    
     // await new Promise((resolve) => setTimeout(resolve, 3000));
 
-    const data = await sql<Revenue[]>`SELECT * FROM revenue`;
-
+    const data = await collection.find({}).toArray();
+    console.log(data);
     // console.log('Data fetch completed after 3 seconds.');
 
     return data;
@@ -32,13 +37,35 @@ export async function fetchRevenue() {
 
 export async function fetchLatestInvoices() {
   try {
-    const data = await sql<LatestInvoiceRaw[]>`
-      SELECT invoices.amount, customers.name, customers.image_url, customers.email, invoices.id
-      FROM invoices
-      JOIN customers ON invoices.customer_id = customers.id
-      ORDER BY invoices.date DESC
-      LIMIT 5`;
-
+    const client = await clientPromise;
+    const db = await client.db(process.env.MONGODB_DB);
+    const collection = db.collection<LatestInvoiceRaw>(collections.invoices);
+    const data = await collection.aggregate<LatestInvoiceRaw>(
+      [{
+  $lookup: {
+    from: collections.customers,
+    localField: 'customer_id',
+    foreignField: 'id',
+    as: 'customer',
+  },
+},
+{
+  $unwind: {
+    path: '$customer',
+    preserveNullAndEmptyArrays: true,   // ← keeps invoices with no customer
+  },
+},
+{
+  $project: {
+    _id: 0,
+    id: { $toString: '$_id' },
+    amount: 1,
+    name:      { $ifNull: ['$customer.name', 'Unknown customer'] },
+    image_url: { $ifNull: ['$customer.image_url', '/customers/default.png'] },
+    email:     { $ifNull: ['$customer.email', ''] },
+  },
+},]
+    ).toArray();
     const latestInvoices = data.map((invoice) => ({
       ...invoice,
       amount: formatCurrency(invoice.amount),
