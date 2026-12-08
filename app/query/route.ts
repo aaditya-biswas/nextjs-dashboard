@@ -1,5 +1,5 @@
 // import postgres from 'postgres';
-import clientPromise from "@/app/lib/mongodb";
+import clientPromise from '@/app/lib/mongodb';
 // const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
 // async function listInvoices() {
@@ -52,10 +52,9 @@ async function listInvoices() {
 }
 
 export async function GET() {
-
   try {
-  	return Response.json(await listInvoices());
+    return Response.json(await listInvoices());
   } catch (error) {
-  	return Response.json({ error }, { status: 500 });
+    return Response.json({ error }, { status: 500 });
   }
 }

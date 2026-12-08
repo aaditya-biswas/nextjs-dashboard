@@ -1,8 +1,8 @@
-const  collections = {
-    invoices: "invoices",
-    users: "users",
-    revenue: "revenue",
-    customers: "customers",
+const collections = {
+  invoices: 'invoices',
+  users: 'users',
+  revenue: 'revenue',
+  customers: 'customers',
 } as const;
 
 export default collections;
